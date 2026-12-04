@@ -2762,16 +2762,28 @@ function App() {
               <div className="section-heading"><div><span className="eyebrow">THE GRAND-LUMEN WORKSPACE</span><h2>Every capability, connected.</h2></div><span className="muted">{sections.length} workspace modules</span></div>
               <div className="feature-grid">{[{n:"Research Studio",d:"Explore topics, read explanations and organise research notes.",i:FlaskConical,s:"Research"},{n:"Code Lab",d:"Build and test projects in a multi-file coding environment.",i:Code2,s:"Code Lab"},{n:"API Library",d:"Discover public APIs and services for in-app integrations.",i:Database,s:"API Library"},{n:"Learning Hub",d:"Follow guided courses, lessons and practical activities.",i:GraduationCap,s:"Learn"},{n:"Recipe Discovery",d:"Find dishes, preview recipes, compare indicative prices and follow ordering links.",i:Utensils,s:"Recipes"},{n:"Creative Studio",d:"Work with photos and video using the creative workspace.",i:Image,s:"Creative Studio"},{n:"News & Media",d:"Explore current headlines, image collections and public videos.",i:Newspaper,s:"News"},{n:"Maps & Places",d:"Search destinations and explore places with map tools.",i:MapPin,s:"Maps"},{n:"QR & Barcode Scanner",d:"Use your device camera to scan QR codes and common barcodes.",i:QrCode,s:"Scanner"},{n:"Lumen Hub",d:"Access connected workspace utilities and productivity features.",i:Boxes,s:"Lumen Hub"},{n:"Share & Collaborate",d:"Transfer files and links, message and work with team members.",i:Share2,s:"Share"},{n:"Smart Tools",d:"Use calculators, graphing, weather, currency and other utilities.",i:Zap,s:"Tools"}].map(card => { const Icon = card.i; return <button className="feature-card" key={card.n} onClick={() => selectSection(card.s as Section)}><span className="feature-icon"><Icon size={20} /></span><span className="feature-title">{card.n}</span><span className="feature-description">{card.d}</span><ArrowRight className="feature-arrow" size={16} /></button>; })}</div>
               {frequentSections.length > 0 && <section className="frequent-section"><div className="section-heading"><div><span className="eyebrow">YOUR WORKFLOW</span><h2>Frequently used</h2></div><span className="muted">Quick access to your recent spaces</span></div><div className="frequent-grid">{frequentSections.slice(0,6).map(item => { const sectionItem = sections.find(entry => entry.name === item.name); if (!sectionItem) return null; const Icon = sectionItem.icon; return <button className="frequent-card" key={item.name} onClick={() => selectSection(item.name)}><span className="frequent-card-icon"><Icon size={18}/></span><span><b>{item.name}</b><small>Opened {item.count} {item.count === 1 ? "time" : "times"}</small></span><ArrowUpRight size={15}/></button>; })}</div></section>}
-              <article className="marketlink-promo">
-                <div className="marketlink-promo-mark"><span>ML</span></div>
-                <div className="marketlink-promo-copy">
-                  <span className="marketlink-promo-kicker">FEATURED PROJECT · MARKETPLACE</span>
-                  <h2>Discover. Connect. Trade.</h2>
-                  <p>Meet MarketLink, a marketplace experience designed to bring buyers and sellers closer. Explore products, connect with sellers and discover new opportunities.</p>
-                  <a className="marketlink-promo-link" href="https://marketlink-ml.vercel.app" target="_blank" rel="noopener noreferrer">Explore MarketLink <ArrowUpRight size={16} /></a>
-                </div>
-                <div className="marketlink-promo-orbit" aria-hidden="true"><span /><span /><span /></div>
-              </article>
+              <div className="project-promos">
+                <article className="marketlink-promo marketlink-promo-market">
+                  <div className="marketlink-promo-mark"><span>ML</span></div>
+                  <div className="marketlink-promo-copy">
+                    <span className="marketlink-promo-kicker">FEATURED PROJECT · MARKETPLACE</span>
+                    <h2>Discover. Connect. Trade.</h2>
+                    <p>Meet MarketLink, a marketplace experience designed to bring buyers and sellers closer. Explore products, connect with sellers and discover new opportunities.</p>
+                    <a className="marketlink-promo-link" href="https://marketlink-ml.vercel.app" target="_blank" rel="noopener noreferrer">Explore MarketLink <ArrowUpRight size={16} /></a>
+                  </div>
+                  <div className="marketlink-promo-orbit" aria-hidden="true"><span /><span /><span /></div>
+                </article>
+                <article className="marketlink-promo marketlink-promo-play">
+                  <div className="marketlink-promo-mark"><Play size={25} fill="currentColor" /></div>
+                  <div className="marketlink-promo-copy">
+                    <span className="marketlink-promo-kicker">FEATURED PROJECT · VIDEO & CREATORS</span>
+                    <h2>Watch. Discover. Share.</h2>
+                    <p>Explore videos, discover creators, publish your own content and connect with people through Lumen Play.</p>
+                    <a className="marketlink-promo-link" href="https://junior-pobee.github.io/Lumen_play/" target="_blank" rel="noopener noreferrer">Explore Lumen Play <ArrowUpRight size={16} /></a>
+                  </div>
+                  <div className="marketlink-promo-orbit" aria-hidden="true"><span /><span /><span /></div>
+                </article>
+              </div>
               <div className="stats-strip"><div><b>15</b><span>LANGUAGE TRACKS</span></div><div><b>20+</b><span>API CATALOGUE</span></div><div><b>06</b><span>LIVE DATA TOOLS</span></div><div><b>{saved.length.toString().padStart(2,"0")}</b><span>SAVED ITEMS</span></div></div>
             </section>}
             {section === "Search" && <section><PageTitle eyebrow="DISCOVERY ENGINE" title={heading.Search} description="Search across knowledge sources and developer communities without leaving your workspace." /><div className="search-panel"><Search size={18} /><input value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => e.key === "Enter" && runSearch()} placeholder="What would you like to discover?" /><button onClick={() => runSearch()} disabled={busy}>Search</button></div><div className="filter-row"><button onClick={() => runSearch("all")}>All sources</button><button onClick={() => runSearch("wiki")}>Wikipedia</button><button onClick={() => runSearch("hn")}>Hacker News</button></div><Results items={results} saved={saved} onSave={toggleSave} onShare={item => openShare(item.title + "\n\n" + item.description + "\n\n" + item.url)} busy={busy} error={error} /></section>}
