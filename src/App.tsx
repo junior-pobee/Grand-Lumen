@@ -2773,6 +2773,16 @@ function App() {
                   </div>
                   <div className="marketlink-promo-orbit" aria-hidden="true"><span /><span /><span /></div>
                 </article>
+                <article className="marketlink-promo">
+                  <div className="marketlink-promo-mark"><Sun size={25} /></div>
+                  <div className="marketlink-promo-copy">
+                    <span className="marketlink-promo-kicker">FEATURED PROJECT · WEATHER & ENVIRONMENT</span>
+                    <h2>See the weather. Stay ahead.</h2>
+                    <p>Meet Lumen Weather, your window to live conditions, hourly and weekly forecasts, air quality, UV information and weather insights wherever you go.</p>
+                    <a className="marketlink-promo-link" href="https://junior-pobee.github.io/Lumen_Weather/" target="_blank" rel="noopener noreferrer">Explore Lumen Weather <ArrowUpRight size={16} /></a>
+                  </div>
+                  <div className="marketlink-promo-orbit" aria-hidden="true"><span /><span /><span /></div>
+                </article>
                 <article className="marketlink-promo marketlink-promo-play">
                   <div className="marketlink-promo-mark"><Play size={25} fill="currentColor" /></div>
                   <div className="marketlink-promo-copy">
