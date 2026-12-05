@@ -2793,6 +2793,16 @@ function App() {
                   </div>
                   <div className="marketlink-promo-orbit" aria-hidden="true"><span /><span /><span /></div>
                 </article>
+                <article className="marketlink-promo" style={{ background: "linear-gradient(125deg, #4a2d1c 0%, #765033 52%, #9a7049 100%)", borderColor: "rgba(222, 184, 135, 0.42)", color: "#fff" }}>
+                  <div className="marketlink-promo-mark" style={{ background: "rgba(255, 231, 202, 0.16)", color: "#f6dfc4", borderColor: "rgba(255, 231, 202, 0.28)" }}><Globe2 size={25} /></div>
+                  <div className="marketlink-promo-copy">
+                    <span className="marketlink-promo-kicker">FEATURED PROJECT · MAPPING & EXPLORATION</span>
+                    <h2>Explore further. Find your way.</h2>
+                    <p>Discover places, explore realistic maps, search nearby destinations and plan journeys with Lumen Maps.</p>
+                    <a className="marketlink-promo-link" href="https://junior-pobee.github.io/Lumen_Maps/" target="_blank" rel="noopener noreferrer" style={{ color: "#ffe0bd" }}>Explore Lumen Maps <ArrowUpRight size={16} /></a>
+                  </div>
+                  <div className="marketlink-promo-orbit" aria-hidden="true"><span /><span /><span /></div>
+                </article>
               </div>
               <div className="stats-strip"><div><b>15</b><span>LANGUAGE TRACKS</span></div><div><b>20+</b><span>API CATALOGUE</span></div><div><b>06</b><span>LIVE DATA TOOLS</span></div><div><b>{saved.length.toString().padStart(2,"0")}</b><span>SAVED ITEMS</span></div></div>
             </section>}
