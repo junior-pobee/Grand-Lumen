@@ -578,3 +578,14 @@ html[data-theme="light"] .team-social-moments-screen{background:radial-gradient(
 .team-chat-portal-root .team-chat-fullscreen{min-height:0!important;height:100dvh!important;max-height:100dvh!important}
 .team-chat-portal-root .team-chat-fullscreen .team-message-list{flex:1 1 0%!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important}
 .team-chat-portal-root .team-chat-fullscreen .team-card-heading,.team-chat-portal-root .team-chat-fullscreen .team-compose,.team-chat-portal-root .team-chat-fullscreen .team-call-note{flex-shrink:0!important}
+
+.team-chat-fullscreen .team-compose-iconbar{display:flex!important;align-items:center!important;gap:10px!important;padding:10px 12px!important;border:1px solid #d4c9bd!important;border-radius:18px!important;background:#fff!important;box-shadow:0 5px 18px #4c3b2b12!important}
+.team-chat-fullscreen .team-compose-iconbar>input:not(.team-file-input){order:2!important;flex:1 1 0!important;width:0!important;min-width:0!important;height:52px!important;margin:0!important;padding:0 12px!important;border:0!important;border-radius:12px!important;background:transparent!important;box-shadow:none!important;font-size:15px!important;color:#30302d!important}
+.team-chat-fullscreen .team-compose-iconbar>button{display:grid!important;place-items:center!important;flex:0 0 52px!important;width:52px!important;min-width:52px!important;height:52px!important;padding:0!important;border:1px solid #d8e1d8!important;border-radius:15px!important;background:#f6faf5!important;color:#347456!important;font-size:0!important;line-height:1!important}
+.team-chat-fullscreen .team-compose-iconbar>.team-attach-button{order:1!important}
+.team-chat-fullscreen .team-compose-iconbar>.team-audio-button{order:3!important}
+.team-chat-fullscreen .team-compose-iconbar>.team-send-button{order:4!important;border-color:transparent!important;background:#a9ed70!important;color:#29451b!important}
+.team-chat-fullscreen .team-compose-iconbar>button svg{display:block!important;width:24px!important;height:24px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.team-chat-fullscreen .team-compose-iconbar>.team-file-input{display:none!important}
+.team-chat-fullscreen .team-compose-iconbar>button:disabled{opacity:.5!important}
+@media(max-width:600px){.team-chat-fullscreen .team-compose-iconbar{gap:7px!important;padding:8px!important}.team-chat-fullscreen .team-compose-iconbar>button{flex-basis:46px!important;width:46px!important;min-width:46px!important;height:46px!important;border-radius:13px!important}.team-chat-fullscreen .team-compose-iconbar>input:not(.team-file-input){height:46px!important;padding:0 5px!important;font-size:14px!important}.team-chat-fullscreen .team-compose-iconbar>button svg{width:22px!important;height:22px!important}}
