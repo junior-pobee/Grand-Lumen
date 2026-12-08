@@ -574,3 +574,7 @@ html[data-theme="light"] .team-social-moments-screen{background:radial-gradient(
   .team-chat-fullscreen .team-message,
   .group-chat-fullscreen .group-chat-message{max-width:88%!important}
 }
+
+.team-chat-portal-root .team-chat-fullscreen{min-height:0!important;height:100dvh!important;max-height:100dvh!important}
+.team-chat-portal-root .team-chat-fullscreen .team-message-list{flex:1 1 0%!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important}
+.team-chat-portal-root .team-chat-fullscreen .team-card-heading,.team-chat-portal-root .team-chat-fullscreen .team-compose,.team-chat-portal-root .team-chat-fullscreen .team-call-note{flex-shrink:0!important}
