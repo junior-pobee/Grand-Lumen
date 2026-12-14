@@ -1,7 +1,7 @@
 import "./team-lumen-play-chat.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Check, ChevronDown, Mic, Paperclip, Phone, Plus, Send, Settings, Trash2, UserPlus, UserRound, Users, Video, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Mic, Paperclip, Phone, SmilePlus, Plus, Send, Settings, Trash2, UserPlus, UserRound, Users, Video, X } from "lucide-react";
 import Peer from "peerjs";
 import AudioMessagePlayer from "./AudioMessagePlayer";
 import { supabase } from "./auth";
