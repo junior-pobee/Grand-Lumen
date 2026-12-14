@@ -27,3 +27,13 @@
 .team-chat-portal-root .team-chat-inline-notice,.team-chat-portal-root .team-chat-notice{color:#526783}
 @media(max-width:850px){.team-chat-portal-root .team-chat-fullscreen .team-card-heading{align-items:flex-start}.team-chat-portal-root .team-chat-fullscreen .team-card-heading .team-actions{width:100%;justify-content:flex-start}.team-chat-portal-root .team-chat-fullscreen .team-message,.group-chat-fullscreen .group-chat-message{max-width:88%}.group-chat-fullscreen .group-chat-header{align-items:flex-start;flex-wrap:wrap}.group-chat-fullscreen .group-chat-header-actions{width:100%;justify-content:flex-start}}
 @media(max-width:560px){.team-chat-portal-root .team-chat-fullscreen,.group-chat-fullscreen{padding:8px!important}.team-chat-portal-root .team-chat-fullscreen .team-card-heading,.group-chat-fullscreen .group-chat-header{padding:10px!important;border-radius:13px 13px 0 0!important}.team-chat-portal-root .team-chat-fullscreen .team-card-heading .team-actions button,.group-chat-fullscreen .group-chat-header-actions button{min-height:36px;padding:7px 9px;font-size:10px}.team-chat-portal-root .team-chat-fullscreen .team-message-list,.group-chat-fullscreen .group-chat-messages{padding:12px 9px!important}.team-chat-portal-root .team-chat-fullscreen .team-message,.group-chat-fullscreen .group-chat-message{max-width:92%;padding:9px 11px!important}.team-chat-portal-root .team-chat-fullscreen .team-compose,.group-chat-fullscreen .group-chat-compose{gap:5px;padding:8px!important}.team-chat-portal-root .team-chat-fullscreen .team-compose input,.group-chat-fullscreen .group-chat-compose>input:not(.team-file-input){font-size:11px}.team-chat-portal-root .team-chat-fullscreen .team-call-note,.group-chat-fullscreen .group-chat-footnote{font-size:8px}}
+
+
+.team-chat-portal-root .team-chat-fullscreen .team-message,
+.group-chat-fullscreen .group-chat-message{max-width:min(90%,980px)!important}
+.team-chat-portal-root .team-chat-fullscreen .team-message-list,
+.group-chat-fullscreen .group-chat-messages{width:100%!important;max-width:none!important}
+.team-chat-portal-root .team-chat-inline-notice,
+.group-chat-fullscreen .group-chat-notice{animation:team-chat-notice-out 1s ease forwards;transform-origin:center}
+@keyframes team-chat-notice-out{0%{opacity:1;transform:translateY(0)}72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-5px)}}
+@media(max-width:560px){.team-chat-portal-root .team-chat-fullscreen .team-message,.group-chat-fullscreen .group-chat-message{max-width:96%!important}}
