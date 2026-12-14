@@ -37,3 +37,10 @@
 .group-chat-fullscreen .group-chat-notice{animation:team-chat-notice-out 1s ease forwards;transform-origin:center}
 @keyframes team-chat-notice-out{0%{opacity:1;transform:translateY(0)}72%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-5px)}}
 @media(max-width:560px){.team-chat-portal-root .team-chat-fullscreen .team-message,.group-chat-fullscreen .group-chat-message{max-width:96%!important}}
+
+
+.team-chat-portal-root .team-emoji-picker,.group-chat-fullscreen .team-emoji-picker{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border:1px solid #e1e7f0;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(35,57,87,.08)}
+.team-chat-portal-root .team-emoji-picker button,.group-chat-fullscreen .team-emoji-picker button{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:9px;background:#f3f6fb;font-size:20px}
+.team-chat-portal-root .team-emoji-picker button:hover,.group-chat-fullscreen .team-emoji-picker button:hover{background:#e5eefb}
+.team-chat-portal-root .team-emoji-toggle,.group-chat-fullscreen .team-emoji-toggle{flex:0 0 40px;font-size:19px}
+.team-chat-portal-root .team-chat-notice,.group-chat-fullscreen .group-chat-notice{animation:team-chat-notice-out 1s ease forwards}
