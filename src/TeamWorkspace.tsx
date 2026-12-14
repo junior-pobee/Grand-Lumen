@@ -1,3 +1,4 @@
+import "./team-lumen-play-chat.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { QRCodeSVG } from "qrcode.react";
