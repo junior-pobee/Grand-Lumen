@@ -231,3 +231,16 @@
   .team-chat-portal-root .team-compose input:not(.team-file-input),
   .group-chat-fullscreen .group-chat-compose>input:not(.team-file-input){min-height:42px!important;padding:9px!important;font-size:11px!important}
 }
+
+
+.group-chat-fullscreen .group-chat-compose>.team-attach-button{order:1}
+.group-chat-fullscreen .group-chat-compose>.team-emoji-toggle{order:2}
+.group-chat-fullscreen .group-chat-compose>input:not(.team-file-input){order:3}
+.group-chat-fullscreen .group-chat-compose>.team-audio-button{order:4}
+.group-chat-fullscreen .group-chat-compose>.team-primary{order:5}
+.group-chat-fullscreen .group-chat-compose>button:last-of-type{order:6}
+.group-chat-fullscreen .group-chat-compose>.team-file-input{display:none!important}
+.team-chat-portal-root .team-emoji-toggle,
+.group-chat-fullscreen .team-emoji-toggle{font-size:0!important}
+.team-chat-portal-root .team-emoji-toggle svg,
+.group-chat-fullscreen .team-emoji-toggle svg{width:18px;height:18px}
