@@ -73,3 +73,11 @@
 .team-chat-portal-root .team-chat-inline-notice,.team-chat-portal-root .team-chat-notice,.group-chat-fullscreen .group-chat-notice{animation:team-chat-notice-out 1s ease forwards!important}
 @media(min-width:900px){.team-chat-portal-root>.team-chat-fullscreen{padding:clamp(16px,2.2vw,34px)!important}.team-chat-portal-root .team-message-list,.group-chat-fullscreen .group-chat-messages{padding:clamp(20px,3vw,38px)!important}.team-chat-portal-root .team-message,.group-chat-fullscreen .group-chat-message{max-width:min(72%,1120px)!important}}
 @media(max-width:560px){.team-chat-portal-root>.team-chat-fullscreen,.group-chat-fullscreen{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))!important}.team-chat-portal-root .team-compose{gap:5px!important;padding:8px!important}.team-chat-portal-root .team-compose button{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}.team-chat-portal-root .team-message,.group-chat-fullscreen .group-chat-message{max-width:94%!important}}
+
+.team-message-tools,.team-reaction-list{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:7px}
+.team-message-tools button,.team-reaction-list button{border:1px solid #dce8e0;border-radius:999px;background:rgba(255,255,255,.82);color:#37634a;padding:4px 8px;font-size:12px;cursor:pointer}
+.team-message-tools button:first-child{font-weight:650}
+.team-reaction-list button{background:#eaf7ee}
+.team-reply-preview,.team-reply-composer{border-left:3px solid #59ad76;background:rgba(83,166,110,.09);border-radius:7px;padding:7px 10px;margin:5px 0 8px;color:#42694d;font-size:12px;overflow-wrap:anywhere}
+.team-reply-composer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 12px 0}
+.team-reply-composer button{border:0;background:transparent;color:inherit;font-size:20px;cursor:pointer}
