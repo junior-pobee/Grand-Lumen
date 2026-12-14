@@ -35,6 +35,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState("");
+  const [emojiOpen, setEmojiOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const noticeTimerRef = useRef<number | null>(null);
   const showNotice = useCallback((message: string) => {
@@ -732,7 +733,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
       {messageMenu && <div className="team-message-menu-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setMessageMenu(null); }}><section className="team-message-menu" role="dialog" aria-modal="true" aria-label="Group message options"><span>MESSAGE OPTIONS</span><button onClick={() => void deleteForMe(messageMenu)}>Delete for me</button>{messageMenu.sender_id === userId && <button className="delete-everyone" onClick={() => void deleteForEveryone(messageMenu)}>Delete for everyone</button>}<button className="cancel" onClick={() => setMessageMenu(null)}>Cancel</button></section></div>}
       {clearConfirm && <div className="team-message-menu-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setClearConfirm(false); }}><section className="team-message-menu"><span>CLEAR GROUP CHAT?</span><p>This removes messages from your view only. Other members keep their messages.</p><button onClick={() => void clearForMe()} disabled={busy}>{busy ? "Clearing…" : "Clear chat for me"}</button><button className="cancel" onClick={() => setClearConfirm(false)}>Cancel</button></section></div>}
       <form className="group-chat-compose" onSubmit={event => { event.preventDefault(); void sendText(); }}>
-        <input value={draft} onChange={event => setDraft(event.target.value)} maxLength={12000} placeholder="Message everyone…"/>
+        <button type="button" className="team-secondary team-emoji-toggle" onClick={() => setEmojiOpen(value => !value)} aria-label="Open emoji picker" title="Emojis">😊</button><input value={draft} onChange={event => setDraft(event.target.value)} maxLength={12000} placeholder="Message everyone…"/>
         <button className="team-primary" disabled={!draft.trim() || busy}><Send size={16}/></button>
         <input ref={fileInputRef} type="file" className="team-file-input" accept="image/*,video/*,audio/*,.pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file); }}/>
         <button type="button" className="team-secondary" onClick={() => fileInputRef.current?.click()} disabled={uploading}><Paperclip size={16}/></button>
