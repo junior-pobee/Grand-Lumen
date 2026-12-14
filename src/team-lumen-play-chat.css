@@ -44,3 +44,32 @@
 .team-chat-portal-root .team-emoji-picker button:hover,.group-chat-fullscreen .team-emoji-picker button:hover{background:#e5eefb}
 .team-chat-portal-root .team-emoji-toggle,.group-chat-fullscreen .team-emoji-toggle{flex:0 0 40px;font-size:19px}
 .team-chat-portal-root .team-chat-notice,.group-chat-fullscreen .group-chat-notice{animation:team-chat-notice-out 1s ease forwards}
+
+
+.team-chat-portal-root>.team-chat-fullscreen{background:radial-gradient(ellipse at 12% 0%,rgba(90,190,120,.12),transparent 38%),radial-gradient(ellipse at 92% 88%,rgba(120,190,145,.12),transparent 36%),#f7fff9!important;color:#244d34!important}
+.team-chat-portal-root>.team-chat-fullscreen>.team-card-heading{background:#fbfffc!important;border:1px solid #dcefe1!important;border-radius:16px 16px 0 0!important;padding:14px 18px!important}
+.team-chat-portal-root .team-message-list{background:repeating-linear-gradient(135deg,#f7fff9 0,#f7fff9 24px,#f0fbf3 24px,#f0fbf3 48px)!important;border:1px solid #dcefe1!important;border-top:0!important;border-radius:0!important}
+.team-chat-portal-root .team-message{border:1px solid #d6ebdc!important;background:#fff!important;color:#244d34!important;box-shadow:0 3px 12px rgba(39,117,69,.06)!important;border-radius:14px 14px 14px 4px!important;max-width:min(90%,980px)!important}
+.team-chat-portal-root .team-message.own{border-color:#c5e6ce!important;background:#e5f7e9!important;border-radius:14px 14px 4px 14px!important}
+.team-chat-portal-root .team-message p{color:#244d34!important;font-size:13px!important}
+.team-chat-portal-root .team-message-sender{color:#43835b!important}
+.team-chat-portal-root .team-message small{color:#71947c!important}
+.team-chat-portal-root .team-compose{border:1px solid #c9e5d0!important;border-top:0!important;border-radius:0 0 16px 16px!important;background:#fff!important;box-shadow:0 5px 18px rgba(39,117,69,.05)!important;padding:10px 12px!important;gap:8px!important}
+.team-chat-portal-root .team-compose input:not(.team-file-input){background:#f7fff9!important;border:1px solid #d6ebdc!important;color:#244d34!important;border-radius:11px!important;min-height:44px!important}
+.team-chat-portal-root .team-compose button{width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;border:1px solid #d6ebdc!important;border-radius:11px!important;background:#f2fbf4!important;color:#43835b!important}
+.team-chat-portal-root .team-compose .team-send-button{border:0!important;background:#55ad72!important;color:#fff!important}
+.team-chat-portal-root .team-compose .team-send-button:hover{background:#3e9a5e!important}
+.team-chat-portal-root .team-call-note{color:#7b9c83!important}
+.group-chat-fullscreen{background:radial-gradient(ellipse at 12% 0%,rgba(90,190,120,.12),transparent 38%),radial-gradient(ellipse at 92% 88%,rgba(120,190,145,.12),transparent 36%),#f7fff9!important;color:#244d34!important}
+.group-chat-fullscreen .group-chat-header{background:#fbfffc!important;border-color:#dcefe1!important}
+.group-chat-fullscreen .group-chat-messages{background:repeating-linear-gradient(135deg,#f7fff9 0,#f7fff9 24px,#f0fbf3 24px,#f0fbf3 48px)!important;border-color:#dcefe1!important}
+.group-chat-fullscreen .group-chat-message{background:#fff!important;border-color:#d6ebdc!important;color:#244d34!important;box-shadow:0 3px 12px rgba(39,117,69,.06)!important}
+.group-chat-fullscreen .group-chat-message.own{background:#e5f7e9!important;border-color:#c5e6ce!important}
+.group-chat-fullscreen .group-chat-message p{color:#244d34!important}
+.group-chat-fullscreen .group-chat-compose{background:#fff!important;border-color:#c9e5d0!important;box-shadow:0 5px 18px rgba(39,117,69,.05)!important}
+.group-chat-fullscreen .group-chat-compose>input:not(.team-file-input){background:#f7fff9!important;border-color:#d6ebdc!important;color:#244d34!important}
+.group-chat-fullscreen .group-chat-compose>button{border-color:#d6ebdc!important;background:#f2fbf4!important;color:#43835b!important}
+.group-chat-fullscreen .group-chat-compose>.team-primary{border:0!important;background:#55ad72!important;color:#fff!important}
+.team-chat-portal-root .team-chat-inline-notice,.team-chat-portal-root .team-chat-notice,.group-chat-fullscreen .group-chat-notice{animation:team-chat-notice-out 1s ease forwards!important}
+@media(min-width:900px){.team-chat-portal-root>.team-chat-fullscreen{padding:clamp(16px,2.2vw,34px)!important}.team-chat-portal-root .team-message-list,.group-chat-fullscreen .group-chat-messages{padding:clamp(20px,3vw,38px)!important}.team-chat-portal-root .team-message,.group-chat-fullscreen .group-chat-message{max-width:min(72%,1120px)!important}}
+@media(max-width:560px){.team-chat-portal-root>.team-chat-fullscreen,.group-chat-fullscreen{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))!important}.team-chat-portal-root .team-compose{gap:5px!important;padding:8px!important}.team-chat-portal-root .team-compose button{width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}.team-chat-portal-root .team-message,.group-chat-fullscreen .group-chat-message{max-width:94%!important}}
