@@ -81,6 +81,15 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const noticeTimerRef = useRef<number | null>(null);
+  const showNotice = useCallback((message: string) => {
+    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+    setNotice(message);
+    if (message) noticeTimerRef.current = window.setTimeout(() => setNotice(""), 1000);
+  }, []);
+  useEffect(() => () => {
+    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+  }, []);
   const [chatSettingsOpen, setChatSettingsOpen] = useState(false);
   const [chatProfileName, setChatProfileName] = useState("");
   const [chatDisplayName, setChatDisplayName] = useState("");
@@ -132,7 +141,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       unread.map(message => ({ message_id: message.id, user_id: userId })),
       { onConflict: "message_id,user_id", ignoreDuplicates: true }
     );
-    if (result.error) setNotice(result.error.message);
+    if (result.error) showNotice(result.error.message);
     else void refreshUnreadCounts();
   };
 
@@ -152,14 +161,14 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
         setSentRequests(cached.sentRequests || []);
         setProfiles(cached.profiles || {});
         setProjects(cached.projects || []);
-        setNotice("Offline mode: showing your saved connections and team details.");
+        showNotice("Offline mode: showing your saved connections and team details.");
         return;
       }
     }
-    if (connectionResult.error) setNotice(connectionResult.error.message);
-    if (requestResult.error) setNotice(requestResult.error.message);
-    if (sentRequestResult.error) setNotice(sentRequestResult.error.message);
-    if (projectResult.error) setNotice(projectResult.error.message);
+    if (connectionResult.error) showNotice(connectionResult.error.message);
+    if (requestResult.error) showNotice(requestResult.error.message);
+    if (sentRequestResult.error) showNotice(sentRequestResult.error.message);
+    if (projectResult.error) showNotice(projectResult.error.message);
     setProjects((projectResult.data || []) as Project[]);
     const nextConnections = (connectionResult.data || []) as Connection[];
     const incomingRequests = (requestResult.data || []) as RequestRow[];
@@ -176,7 +185,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
     if (ids.length) {
       const result = await supabase.from("grand_lumen_profiles").select("id,display_name,email,avatar_url").in("id", ids);
       if (result.error) {
-        setNotice("Unable to load connected account details: " + result.error.message);
+        showNotice("Unable to load connected account details: " + result.error.message);
         setProfiles({});
       } else {
         const nextProfiles = Object.fromEntries(((result.data || []) as Profile[]).map(profile => [profile.id, profile]));
@@ -267,7 +276,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
         if (!result.data) throw new Error("The personal invitation service returned an empty code.");
         if (active) setInvite(String(result.data));
       } catch (reason) {
-        if (active) setNotice(reason instanceof Error ? reason.message : "Could not load your personal QR invitation.");
+        if (active) showNotice(reason instanceof Error ? reason.message : "Could not load your personal QR invitation.");
       } finally {
         if (active) setInviteLoading(false);
       }
@@ -308,7 +317,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
     if (!supabase || !selected) return;
     const client = supabase;
     const connection = selected;
-    if (!navigator.mediaDevices?.getUserMedia) { setNotice("Calls require a secure HTTPS connection and browser media support."); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { showNotice("Calls require a secure HTTPS connection and browser media support."); return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: mediaType === "video" });
       localStreamRef.current = stream;
@@ -316,7 +325,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       setActiveMediaType(mediaType);
       const peer = new Peer();
       peerRef.current = peer;
-      peer.on("error", reason => setNotice("Call connection error: " + reason.message));
+      peer.on("error", reason => showNotice("Call connection error: " + reason.message));
       peer.on("call", incoming => {
         const local = localStreamRef.current;
         if (!local) { incoming.close(); return; }
@@ -334,12 +343,12 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
           peer_id: peerId,
           media_type: mediaType
         }).select("id").single();
-        if (result.error) { setNotice(result.error.message); await finishCall(false); return; }
+        if (result.error) { showNotice(result.error.message); await finishCall(false); return; }
         setActiveCallId(result.data.id);
         setCallStatus(mediaType === "video" ? "Starting video call…" : "Starting voice call…");
       });
     } catch (reason) {
-      setNotice(reason instanceof Error ? reason.message : "Camera or microphone permission was not granted.");
+      showNotice(reason instanceof Error ? reason.message : "Camera or microphone permission was not granted.");
       await finishCall(false);
     }
   };
@@ -355,7 +364,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       setActiveMediaType(invitation.media_type);
       const peer = new Peer();
       peerRef.current = peer;
-      peer.on("error", reason => setNotice("Call connection error: " + reason.message));
+      peer.on("error", reason => showNotice("Call connection error: " + reason.message));
       peer.on("open", () => {
         const call = peer.call(invitation.peer_id, stream);
         callRef.current = call;
@@ -368,7 +377,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       setCallStatus(invitation.media_type === "video" ? "Connecting video…" : "Connecting voice…");
       setIncomingCall(null);
     } catch (reason) {
-      setNotice(reason instanceof Error ? reason.message : "Could not accept the call.");
+      showNotice(reason instanceof Error ? reason.message : "Could not accept the call.");
       await finishCall(false);
     }
   };
@@ -394,11 +403,11 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       if (conversation.error) {
         if (alive && !navigator.onLine) {
           const cached = readTeamCache<{conversationId:string;messages:Message[];hiddenMessageIds:string[]}>(userId, "messages:" + selected.id);
-          if (cached) { setMessages(cached.messages || []); setHiddenMessageIds(cached.hiddenMessageIds || []); setChatLoading(false); setNotice("Offline mode: showing saved messages. Sending requires a connection."); return; }
+          if (cached) { setMessages(cached.messages || []); setHiddenMessageIds(cached.hiddenMessageIds || []); setChatLoading(false); showNotice("Offline mode: showing saved messages. Sending requires a connection."); return; }
         }
-        if (alive) { setNotice("We could not load this conversation: " + conversation.error.message); setChatLoading(false); } return;
+        if (alive) { showNotice("We could not load this conversation: " + conversation.error.message); setChatLoading(false); } return;
       }
-      if (!conversation.data) { if (alive) { setNotice("This connection does not have a conversation record yet. Please return to Connect and refresh your connections."); setChatLoading(false); } return; }
+      if (!conversation.data) { if (alive) { showNotice("This connection does not have a conversation record yet. Please return to Connect and refresh your connections."); setChatLoading(false); } return; }
       const conversationId = conversation.data.id as string;
       const [result, hiddenResult, preferenceResult] = await Promise.all([
         client.from("grand_lumen_team_messages").select("*").eq("conversation_id", conversationId).order("created_at", { ascending: true }).limit(150),
@@ -408,10 +417,10 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       if (!alive) return;
       if (result.error && !navigator.onLine) {
         const cached = readTeamCache<{conversationId:string;messages:Message[];hiddenMessageIds:string[]}>(userId, "messages:" + selected.id);
-        if (cached) { setMessages(cached.messages || []); setHiddenMessageIds(cached.hiddenMessageIds || []); setChatLoading(false); setNotice("Offline mode: showing saved messages. Sending requires a connection."); return; }
+        if (cached) { setMessages(cached.messages || []); setHiddenMessageIds(cached.hiddenMessageIds || []); setChatLoading(false); showNotice("Offline mode: showing saved messages. Sending requires a connection."); return; }
       }
-      if (result.error) { setNotice("Messages could not be loaded: " + result.error.message); setChatLoading(false); return; }
-      if (hiddenResult.error) { setNotice("Chat preferences could not be loaded: " + hiddenResult.error.message); setChatLoading(false); return; }
+      if (result.error) { showNotice("Messages could not be loaded: " + result.error.message); setChatLoading(false); return; }
+      if (hiddenResult.error) { showNotice("Chat preferences could not be loaded: " + hiddenResult.error.message); setChatLoading(false); return; }
       const loadedMessages = (result.data || []) as Message[];
       setMessages(loadedMessages);
       if (!preferenceResult.error && preferenceResult.data?.background_style) setChatBackground(preferenceResult.data.background_style as "midnight" | "paper" | "aurora");
@@ -487,7 +496,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
               if (parsed.type === "grand-lumen-team-invite" && typeof parsed.token === "string") {
                 setInviteInput(parsed.token);
                 setCameraOpen(false);
-                setNotice("Invitation scanned. Review and connect when ready.");
+                showNotice("Invitation scanned. Review and connect when ready.");
                 return;
               }
             }
@@ -497,7 +506,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
         await videoRef.current?.play();
         void scan();
       } catch (reason) {
-        setNotice(reason instanceof Error ? reason.message : "Camera access could not start.");
+        showNotice(reason instanceof Error ? reason.message : "Camera access could not start.");
         setCameraOpen(false);
       }
     };
@@ -515,10 +524,10 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       const result = await supabase.rpc("grand_lumen_redeem_team_invite", { invite_token_hash: tokenHash });
       if (result.error) throw result.error;
       setInviteInput("");
-      setNotice("Connection request sent. The other person must approve it.");
+      showNotice("Connection request sent. The other person must approve it.");
       await loadTeam();
     } catch (reason) {
-      setNotice(reason instanceof Error ? reason.message : "Invitation could not be redeemed.");
+      showNotice(reason instanceof Error ? reason.message : "Invitation could not be redeemed.");
     } finally {
       setBusy(false);
     }
@@ -536,9 +545,9 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       if (result.error) throw result.error;
       if (accept && !result.data) throw new Error("The request was processed, but no connection was returned. Refresh Team and check the connection list.");
       await loadTeam();
-      setNotice(accept ? "Connection accepted. The member should now appear in your network and private chat." : "Request declined.");
+      showNotice(accept ? "Connection accepted. The member should now appear in your network and private chat." : "Request declined.");
     } catch (reason) {
-      setNotice(reason instanceof Error ? reason.message : reason && typeof reason === "object" && "message" in reason ? String(reason.message || JSON.stringify(reason)) : String(reason || "The connection request could not be processed."));
+      showNotice(reason instanceof Error ? reason.message : reason && typeof reason === "object" && "message" in reason ? String(reason.message || JSON.stringify(reason)) : String(reason || "The connection request could not be processed."));
     } finally {
       setBusy(false);
     }
@@ -549,12 +558,12 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
     setBusy(true);
     setNotice("");
     const result = await supabase.from("grand_lumen_projects").insert({ user_id: userId, name: projectName.trim(), description: projectDescription.trim() }).select("*").single();
-    if (result.error) setNotice(result.error.message);
+    if (result.error) showNotice(result.error.message);
     else {
       setProjects(current => [result.data as Project, ...current]);
       setProjectName("");
       setProjectDescription("");
-      setNotice("Cloud project created.");
+      showNotice("Cloud project created.");
     }
     setBusy(false);
   };
@@ -566,17 +575,17 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
     try {
       const { data: currentConnections, error: connectionError } = await supabase.from("grand_lumen_team_connections").select("id,user_low,user_high");
       if (connectionError) {
-        setNotice("Could not verify your connected members: " + connectionError.message);
+        showNotice("Could not verify your connected members: " + connectionError.message);
         return;
       }
       const connectedIds = Array.from(new Set(((currentConnections || []) as Pick<Connection, "user_low" | "user_high">[]).map(connection => connection.user_low === userId ? connection.user_high : connection.user_low)));
       const memberIds = projectMember === "__all__" ? connectedIds : [projectMember];
       if (!memberIds.length) {
-        setNotice("Connect with at least one member before sharing this project.");
+        showNotice("Connect with at least one member before sharing this project.");
         return;
       }
       if (memberIds.some(memberId => !connectedIds.includes(memberId))) {
-        setNotice("That member is no longer connected. Refresh Team and choose a current connection.");
+        showNotice("That member is no longer connected. Refresh Team and choose a current connection.");
         return;
       }
       const { data, error } = await supabase.rpc("grand_lumen_share_project", {
@@ -585,7 +594,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
         p_role: projectRole
       });
       if (error) {
-        setNotice("Project sharing failed: " + error.message);
+        showNotice("Project sharing failed: " + error.message);
         return;
       }
       const sharedCount = Number(data || 0);
@@ -624,10 +633,10 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
         }
       }
       setProjectMember("");
-      setNotice(sharedCount === 1 ? "Project shared and a message sent to the member." : "Project shared with " + sharedCount + " connected members. A message was sent to each recipient.");
+      showNotice(sharedCount === 1 ? "Project shared and a message sent to the member." : "Project shared with " + sharedCount + " connected members. A message was sent to each recipient.");
       await loadTeam();
     } catch (error) {
-      setNotice("Project sharing failed: " + (error instanceof Error ? error.message : String(error)));
+      showNotice("Project sharing failed: " + (error instanceof Error ? error.message : String(error)));
     } finally {
       setBusy(false);
     }
@@ -639,10 +648,10 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
     setBusy(true);
     setNotice("");
     const result = await supabase.from("grand_lumen_projects").delete().eq("id", project.id).eq("user_id", userId);
-    if (result.error) setNotice("Project could not be deleted: " + result.error.message);
+    if (result.error) showNotice("Project could not be deleted: " + result.error.message);
     else {
       setProjects(current => current.filter(item => item.id !== project.id));
-      setNotice("Project deleted.");
+      showNotice("Project deleted.");
     }
     setBusy(false);
   };
@@ -651,7 +660,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
     const entered = window.prompt("Enter the connected member’s WhatsApp number with country code. Example: 233XXXXXXXXX");
     if (!entered) return;
     const phone = entered.replace(/\\D/g, "");
-    if (phone.length < 8 || phone.length > 15) { setNotice("Enter a valid international phone number."); return; }
+    if (phone.length < 8 || phone.length > 15) { showNotice("Enter a valid international phone number."); return; }
     window.location.assign("https://wa.me/" + phone);
   };
 
@@ -687,20 +696,20 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       if (result.error) throw result.error;
       setMessages(current => current.some(item => item.id === result.data.id) ? current : [...current, result.data as Message]);
       const notification = await supabase.rpc("grand_lumen_notify_team_message", { p_message_id: result.data.id });
-      if (notification.error) setNotice("Message sent, but the recipient notification could not be created: " + notification.error.message);
+      if (notification.error) showNotice("Message sent, but the recipient notification could not be created: " + notification.error.message);
 
     } catch (reason) {
-      setNotice(reason instanceof Error ? reason.message : "Your message could not be sent.");
+      showNotice(reason instanceof Error ? reason.message : "Your message could not be sent.");
     }
   };
 
   const uploadAttachment = async (file: File, forcedKind?: MessageAttachment["kind"]) => {
     if (!supabase || !selected || uploading) return;
-    if (file.size > 50 * 1024 * 1024) { setNotice("Each attachment must be 50 MB or smaller."); return; }
+    if (file.size > 50 * 1024 * 1024) { showNotice("Each attachment must be 50 MB or smaller."); return; }
     const mime = file.type || "application/octet-stream";
     const kind = forcedKind || (mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "audio" : "file");
     setUploading(true);
-    setNotice("Uploading " + file.name + "…");
+    showNotice("Uploading " + file.name + "…");
     try {
       const conversationId = await getConversationId();
       const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-100) || "attachment";
@@ -717,9 +726,9 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       if (signed.data?.signedUrl) setAttachmentUrls(current => ({ ...current, [result.data.id]: signed.data.signedUrl }));
       setMessages(current => current.some(item => item.id === result.data.id) ? current : [...current, result.data as Message]);
 
-      setNotice("Attachment sent.");
+      showNotice("Attachment sent.");
     } catch (reason) {
-      setNotice(reason instanceof Error ? reason.message : "The attachment could not be uploaded.");
+      showNotice(reason instanceof Error ? reason.message : "The attachment could not be uploaded.");
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -728,7 +737,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
 
   const startAudioRecording = async () => {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setNotice("Audio recording is not supported by this browser.");
+      showNotice("Audio recording is not supported by this browser.");
       return;
     }
     try {
@@ -738,7 +747,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       const recorder = new MediaRecorder(stream);
       recorderRef.current = recorder;
       recorder.ondataavailable = event => { if (event.data.size) recordingChunksRef.current.push(event.data); };
-      recorder.onerror = () => setNotice("Audio recording failed. Please try again.");
+      recorder.onerror = () => showNotice("Audio recording failed. Please try again.");
       recorder.onstop = () => {
         const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || "audio/webm" });
         stream.getTracks().forEach(track => track.stop());
@@ -749,9 +758,9 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       };
       recorder.start();
       setRecording(true);
-      setNotice("Recording audio message… tap Stop recording when finished.");
+      showNotice("Recording audio message… tap Stop recording when finished.");
     } catch (reason) {
-      setNotice(reason instanceof Error ? reason.message : "Microphone permission was not granted.");
+      showNotice(reason instanceof Error ? reason.message : "Microphone permission was not granted.");
     }
   };
 
@@ -762,24 +771,24 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
   const deleteMessageForMe = async (message: Message) => {
     if (!supabase) return;
     const result = await supabase.rpc("grand_lumen_hide_team_message", { p_message_id: message.id });
-    if (result.error) { setNotice(result.error.message); return; }
+    if (result.error) { showNotice(result.error.message); return; }
     setHiddenMessageIds(current => current.includes(message.id) ? current : [...current, message.id]);
     setMessageMenu(null);
-    setNotice("Message deleted from your chat only.");
+    showNotice("Message deleted from your chat only.");
   };
 
   const deleteMessageForEveryone = async (message: Message) => {
     if (!supabase || message.sender_id !== userId || message.deleted_for_everyone) return;
     const result = await supabase.rpc("grand_lumen_delete_team_message_for_everyone", { p_message_id: message.id });
-    if (result.error) { setNotice(result.error.message); return; }
+    if (result.error) { showNotice(result.error.message); return; }
     const attachment = readAttachment(message.body);
     if (attachment) {
       const removed = await supabase.storage.from("grand-lumen-team-attachments").remove([attachment.path]);
-      if (removed.error) setNotice("Message deleted for everyone, but its attachment could not be removed from storage: " + removed.error.message);
+      if (removed.error) showNotice("Message deleted for everyone, but its attachment could not be removed from storage: " + removed.error.message);
     }
     setMessages(current => current.map(item => item.id === message.id ? { ...item, body: "This message was deleted", deleted_for_everyone: true } : item));
     setMessageMenu(null);
-    setNotice("Message deleted for everyone.");
+    showNotice("Message deleted for everyone.");
   };
 
   const clearChatForMe = async () => {
@@ -793,9 +802,9 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       setHiddenMessageIds(current => Array.from(new Set([...current, ...messages.map(message => message.id)])));
       setMessageMenu(null);
       setClearChatConfirm(false);
-      setNotice("Chat cleared from your view only. The connected account's chat is unchanged.");
+      showNotice("Chat cleared from your view only. The connected account's chat is unchanged.");
     } catch (reason) {
-      setNotice(reason instanceof Error ? reason.message : "The chat could not be cleared from your view.");
+      showNotice(reason instanceof Error ? reason.message : "The chat could not be cleared from your view.");
     } finally {
       setChatActionBusy(false);
     }
@@ -816,12 +825,12 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
   };
 
   const saveChatDisplayName = async () => {
-    if (!supabase || !chatDisplayName.trim()) { setNotice("Enter a chat display name before saving."); return; }
+    if (!supabase || !chatDisplayName.trim()) { showNotice("Enter a chat display name before saving."); return; }
     const result = await supabase.from("grand_lumen_profiles").update({ chat_display_name: chatDisplayName.trim() }).eq("id", userId);
-    if (result.error) { setNotice(result.error.message); return; }
+    if (result.error) { showNotice(result.error.message); return; }
     setProfiles(current => ({ ...current, [userId]: { ...(current[userId] || { id: userId, display_name: accountName || null, email, avatar_url: null }), chat_display_name: chatDisplayName.trim() } }));
     setChatSettingsOpen(false);
-    setNotice("Your chat display name has been updated.");
+    showNotice("Your chat display name has been updated.");
   };
 
   const saveChatBackground = async (style: "midnight" | "paper" | "aurora") => {
@@ -835,7 +844,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
       if (result.error) throw result.error;
       setBackgroundPickerOpen(false);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Chat background could not be updated.");
+      showNotice(error instanceof Error ? error.message : "Chat background could not be updated.");
     } finally {
       setBackgroundSaving(false);
     }
@@ -845,11 +854,11 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
     if (!supabase) return;
     const result = await supabase.from("grand_lumen_profiles").update({ avatar_url: chatProfileAvatar.trim() || null }).eq("id", userId);
     if (result.error) {
-      setNotice(result.error.message);
+      showNotice(result.error.message);
       return;
     }
     setChatSettingsOpen(false);
-    setNotice("Your chat profile has been updated.");
+    showNotice("Your chat profile has been updated.");
   };
 
   const beginMessagePress = (message: Message, x: number, y: number) => {
@@ -883,7 +892,7 @@ export default function TeamWorkspace({ userId, email, connectOnly = false, onCl
     {incomingCall && <section className="team-incoming-call"><div><b>Incoming {incomingCall.media_type === "video" ? "video" : "voice"} call</b><small>Another connected Team member is calling you.</small></div><div className="team-actions"><button className="team-secondary" onClick={() => void declineCall()}>Decline</button><button className="team-primary" onClick={() => void acceptCall()}>Accept</button></div></section>}
     
     <div className="team-grid">
-      <section className="team-card"><div className="team-card-heading"><div><span className="eyebrow">YOUR IDENTITY</span><h3>Personal QR invitation</h3></div><span className="team-icon">QR</span></div><p>Your personal QR invitation stays available here. Other members can scan it repeatedly to send you a connection request.</p><div className="team-qr">{invite ? <><QRCodeSVG value={JSON.stringify({ type: "grand-lumen-team-invite", version: 1, accountId: userId, token: invite })} size={190} level="M"/><b>Personal QR · Bound to this account</b><span>{accountName}</span><span>{email || "Signed-in account"}</span><small>Account ID: {userId.slice(0, 8)}…{userId.slice(-6)}</small><button onClick={() => { void navigator.clipboard?.writeText(invite).then(() => setNotice("Personal invitation code copied.")).catch(() => setNotice("Clipboard access is unavailable on this device.")); }}>Copy invitation code</button></> : <p>{inviteLoading ? "Loading the QR identity for this signed-in account…" : "Your account-specific QR invitation could not load. Check the message above and reload Team."}</p>}</div>
+      <section className="team-card"><div className="team-card-heading"><div><span className="eyebrow">YOUR IDENTITY</span><h3>Personal QR invitation</h3></div><span className="team-icon">QR</span></div><p>Your personal QR invitation stays available here. Other members can scan it repeatedly to send you a connection request.</p><div className="team-qr">{invite ? <><QRCodeSVG value={JSON.stringify({ type: "grand-lumen-team-invite", version: 1, accountId: userId, token: invite })} size={190} level="M"/><b>Personal QR · Bound to this account</b><span>{accountName}</span><span>{email || "Signed-in account"}</span><small>Account ID: {userId.slice(0, 8)}…{userId.slice(-6)}</small><button onClick={() => { void navigator.clipboard?.writeText(invite).then(() => showNotice("Personal invitation code copied.")).catch(() => showNotice("Clipboard access is unavailable on this device.")); }}>Copy invitation code</button></> : <p>{inviteLoading ? "Loading the QR identity for this signed-in account…" : "Your account-specific QR invitation could not load. Check the message above and reload Team."}</p>}</div>
       </section>
       <section className="team-card"><div className="team-card-heading"><div><span className="eyebrow">FIND A MEMBER</span><h3>Scan or enter a code</h3></div><span className="team-icon">+</span></div><p>Scan another member's QR invitation or paste their invitation code.</p><textarea value={inviteInput} onChange={event => setInviteInput(event.target.value)} placeholder="Paste invitation token here" rows={3}/><div className="team-actions"><button className="team-secondary" onClick={() => setCameraOpen(value => !value)}>{cameraOpen ? "Close camera" : "Scan QR code"}</button><button className="team-primary" onClick={() => void connectWithToken()} disabled={busy || !inviteInput.trim()}>Send request</button></div>{cameraOpen && <video className="team-camera" ref={videoRef} muted playsInline/>}</section>
     </div>
