@@ -10,7 +10,8 @@ type Connection = { id: string; user_low: string; user_high: string };
 type Profile = { id: string; display_name: string | null; chat_display_name?: string | null; email: string | null; avatar_url: string | null; account_status?: "active" | "deactivated" | "deleted" };
 type Group = { id: string; name: string; created_by: string; created_at: string };
 type Member = { group_id: string; user_id: string; role: "admin" | "member"; joined_at: string; left_at: string | null };
-type GroupMessage = { id: string; group_id: string; sender_id: string; body: string; created_at: string; deleted_for_everyone: boolean };
+type GroupMessage = { id: string; group_id: string; sender_id: string; body: string; created_at: string; deleted_for_everyone: boolean; reply_to?: string | null };
+type GroupReaction = { id: string; message_id: string; group_id: string; user_id: string; emoji: string };
 type Attachment = { name: string; path: string; mime: string; size: number; kind: "image" | "video" | "audio" | "file" };
 type CallInvite = { id: string; session_id: string; group_id: string; caller_id: string; recipient_id: string; peer_id: string; media_type: "audio" | "video"; status: string };
 type CallParticipant = { session_id: string; user_id: string; peer_id: string };
@@ -32,6 +33,8 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
   const [members, setMembers] = useState<Record<string, Member[]>>({});
   const [selected, setSelected] = useState<Group | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
+  const [replyTarget, setReplyTarget] = useState<GroupMessage | null>(null);
+  const [reactions, setReactions] = useState<GroupReaction[]>([]);
   const [hiddenIds, setHiddenIds] = useState<string[]>([]);
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState("");
@@ -322,14 +325,41 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
 
   useEffect(() => { if (selected && messages.length) writeGroupCache(userId, "messages:" + selected.id, { messages, hiddenIds }); }, [selected?.id, messages, hiddenIds, userId]);
 
+  const toggleReaction = async (message: GroupMessage, emoji: string) => {
+    if (!supabase || !selected) return;
+    const existing = reactions.find(item => item.message_id === message.id && item.user_id === userId && item.emoji === emoji);
+    const result = existing
+      ? await supabase.from("grand_lumen_group_message_reactions").delete().eq("id", existing.id)
+      : await supabase.from("grand_lumen_group_message_reactions").insert({ message_id: message.id, group_id: selected.id, user_id: userId, emoji });
+    if (result.error) showNotice(result.error.message);
+    else {
+      const refreshed = await supabase.from("grand_lumen_group_message_reactions").select("*").eq("group_id", selected.id);
+      if (!refreshed.error) setReactions((refreshed.data || []) as GroupReaction[]);
+    }
+  };
+
+  useEffect(() => {
+    if (!supabase || !selected) { setReactions([]); return; }
+    let active = true;
+    const load = async () => {
+      const result = await supabase!.from("grand_lumen_group_message_reactions").select("*").eq("group_id", selected.id);
+      if (active && !result.error) setReactions((result.data || []) as GroupReaction[]);
+    };
+    void load();
+    const channel = supabase.channel("group-reactions-" + selected.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "grand_lumen_group_message_reactions", filter: "group_id=eq." + selected.id }, () => void load())
+      .subscribe();
+    return () => { active = false; void supabase?.removeChannel(channel); };
+  }, [selected?.id, userId]);
+
   const sendText = async () => {
     if (!supabase || !selected || !draft.trim() || busy) return;
     setBusy(true);
     const body = draft.trim();
     setDraft("");
-    const result = await supabase.from("grand_lumen_group_chat_messages").insert({ group_id: selected.id, sender_id: userId, body }).select("*").single();
+    const result = await supabase.from("grand_lumen_group_chat_messages").insert({ group_id: selected.id, sender_id: userId, body, reply_to: replyTarget?.id || null }).select("*").single();
     if (result.error) { setDraft(body); showNotice(result.error.message); }
-    else setMessages(current => current.some(item => item.id === result.data.id) ? current : [...current, result.data as GroupMessage]);
+    else { setMessages(current => current.some(item => item.id === result.data.id) ? current : [...current, result.data as GroupMessage]); setReplyTarget(null); }
     setBusy(false);
   };
 
@@ -722,17 +752,17 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
         const attachment = readAttachment(message.body);
         const url = urls[message.id];
         return <article key={message.id} className={"group-chat-message" + (own ? " own" : "") + (message.deleted_for_everyone ? " deleted" : "")} onContextMenu={event => { event.preventDefault(); if (!message.deleted_for_everyone) setMessageMenu(message); }} onTouchStart={event => beginMessageTouch(message, event)} onTouchEnd={event => finishMessageTouch(message, event)} onTouchMove={event => { if (swipeStartRef.current && Math.abs(event.touches[0].clientX - swipeStartRef.current.x) > 12) cancelPress(); }} onTouchCancel={() => { cancelPress(); swipeStartRef.current = null; }}>
-          {(() => { const deletedAccount = groupProfiles[message.sender_id]?.account_status === "deleted" || profiles[message.sender_id]?.account_status === "deleted"; return <>{!message.deleted_for_everyone && <><b className="group-chat-sender">{deletedAccount ? "Deleted account" : memberName(message.sender_id)}</b></>}<div className="account-deleted-wrap"><div className={"account-deleted-content" + (deletedAccount ? " blurred" : "")}>{message.deleted_for_everyone ? <p>This message was deleted</p> : attachment ? <div className="team-attachment">
+          {(() => { const deletedAccount = groupProfiles[message.sender_id]?.account_status === "deleted" || profiles[message.sender_id]?.account_status === "deleted"; return <>{!message.deleted_for_everyone && <><b className="group-chat-sender">{deletedAccount ? "Deleted account" : memberName(message.sender_id)}</b></>}<div className="account-deleted-wrap"><div className={"account-deleted-content" + (deletedAccount ? " blurred" : "")}>{message.reply_to && messages.find(item => item.id === message.reply_to) && <div className="team-reply-preview">↪ {messages.find(item => item.id === message.reply_to)?.body.slice(0,180)}</div>}{message.deleted_for_everyone ? <p>This message was deleted</p> : attachment ? <div className="team-attachment">
             {attachment.kind === "image" && (url ? <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={attachment.name}/></a> : <span>Loading image…</span>)}
             {attachment.kind === "video" && (url ? <video src={url} controls preload="metadata"/> : <span>Loading video…</span>)}
             {attachment.kind === "audio" && (url ? <AudioMessagePlayer src={url} name={attachment.name}/> : <span>Loading audio…</span>)}
             {attachment.kind === "file" && <div className="team-attachment-file"><span>FILE</span><div><b>{attachment.name}</b><small>{(attachment.size / 1024 / 1024).toFixed(2)} MB</small></div>{url ? <a href={url} target="_blank" rel="noreferrer" download={attachment.name}>Open / download</a> : <span>Preparing…</span>}</div>}
-          </div> : <p>{message.body}</p>}</div>{deletedAccount && <div className="account-deleted-overlay">Account Deleted</div>}</div><small>{own ? "You" : deletedAccount ? "Deleted account" : memberName(message.sender_id)} · {new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small></>; })()}
+          </div> : <p>{message.body}</p>}</div>{deletedAccount && <div className="account-deleted-overlay">Account Deleted</div>}</div><div className="team-message-tools"><button type="button" onClick={() => setReplyTarget(message)}>Reply</button>{["👍","❤️","😂","😮","👏"].map(emoji => <button type="button" key={emoji} onClick={() => void toggleReaction(message, emoji)}>{emoji}</button>)}</div><div className="team-reaction-list">{Object.entries(reactions.filter(item => item.message_id === message.id).reduce<Record<string, number>>((acc,item) => { acc[item.emoji] = (acc[item.emoji] || 0) + 1; return acc; }, {})).map(([emoji,count]) => <button type="button" key={emoji} onClick={() => void toggleReaction(message, emoji)}>{emoji} {count}</button>)}</div><small>{own ? "You" : deletedAccount ? "Deleted account" : memberName(message.sender_id)} · {new Date(message.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</small></>; })()}
         </article>;
       })}{!messages.filter(message => !hiddenIds.includes(message.id)).length && <div className="group-chat-first-message"><Users size={28}/><b>This is the beginning of {selected.name}</b><span>Send the first message to everyone in this group.</span></div>}</div>
       {messageMenu && <div className="team-message-menu-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setMessageMenu(null); }}><section className="team-message-menu" role="dialog" aria-modal="true" aria-label="Group message options"><span>MESSAGE OPTIONS</span><button onClick={() => void deleteForMe(messageMenu)}>Delete for me</button>{messageMenu.sender_id === userId && <button className="delete-everyone" onClick={() => void deleteForEveryone(messageMenu)}>Delete for everyone</button>}<button className="cancel" onClick={() => setMessageMenu(null)}>Cancel</button></section></div>}
       {clearConfirm && <div className="team-message-menu-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setClearConfirm(false); }}><section className="team-message-menu"><span>CLEAR GROUP CHAT?</span><p>This removes messages from your view only. Other members keep their messages.</p><button onClick={() => void clearForMe()} disabled={busy}>{busy ? "Clearing…" : "Clear chat for me"}</button><button className="cancel" onClick={() => setClearConfirm(false)}>Cancel</button></section></div>}
-      <form className="group-chat-compose" onSubmit={event => { event.preventDefault(); void sendText(); }}>
+      {replyTarget && <div className="team-reply-composer"><span>Replying to: {replyTarget.body.slice(0,140)}</span><button type="button" onClick={() => setReplyTarget(null)}>×</button></div>}<form className="group-chat-compose" onSubmit={event => { event.preventDefault(); void sendText(); }}>
         <button type="button" className="team-secondary team-emoji-toggle" onClick={() => setEmojiOpen(value => !value)} aria-label="Open emoji picker" title="Emojis">😊</button><input value={draft} onChange={event => setDraft(event.target.value)} maxLength={12000} placeholder="Message everyone…"/>
         <button className="team-primary" disabled={!draft.trim() || busy}><Send size={16}/></button>
         <input ref={fileInputRef} type="file" className="team-file-input" accept="image/*,video/*,audio/*,.pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" onChange={event => { const file = event.target.files?.[0]; if (file) void uploadFile(file); }}/>
