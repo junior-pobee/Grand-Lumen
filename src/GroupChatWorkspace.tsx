@@ -5,6 +5,7 @@ import { ArrowLeft, Check, ChevronDown, Mic, Paperclip, Phone, SmilePlus, Plus, 
 import Peer from "peerjs";
 import AudioMessagePlayer from "./AudioMessagePlayer";
 import { supabase } from "./auth";
+import TeamChatEmojiPicker from "./TeamChatEmojiPicker";
 
 type Connection = { id: string; user_low: string; user_high: string };
 type Profile = { id: string; display_name: string | null; chat_display_name?: string | null; email: string | null; avatar_url: string | null; account_status?: "active" | "deactivated" | "deleted" };
@@ -770,7 +771,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
         <button type="button" className="team-secondary team-audio-button" onClick={() => recording ? recorderRef.current?.stop() : void startRecording()} disabled={uploading}><Mic size={16}/></button>
         <button type="button" className="team-secondary" onClick={() => setClearConfirm(true)} title="Clear chat for me"><Trash2 size={16}/></button>
       </form>
-      {emojiOpen && <div className="team-emoji-picker">{["😀","😂","🥰","😍","😎","😭","😮","🙏","👏","🔥","❤️","💯","👍","🎉","✨","🤝","🤔","😅","🥳","💡","🌍","🚀","💪","🙌","🤍","💚"].map(emoji => <button type="button" key={emoji} onClick={() => setDraft(value => value + emoji)}>{emoji}</button>)}</div>}
+      {emojiOpen && <TeamChatEmojiPicker onSelect={emoji => setDraft(value => value + emoji)} onClose={() => setEmojiOpen(false)} />}
       <div className="group-chat-footnote">Messages and attachments are shared with active group members. Swipe a member’s message sideways to open a private chat, or long-press for message options.</div>
       </>}
     </section>, document.body)}
