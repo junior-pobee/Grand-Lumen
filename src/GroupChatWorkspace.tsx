@@ -36,6 +36,15 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState("");
+  const noticeTimerRef = useRef<number | null>(null);
+  const showNotice = useCallback((message: string) => {
+    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+    setNotice(message);
+    if (message) noticeTimerRef.current = window.setTimeout(() => setNotice(""), 1000);
+  }, []);
+  useEffect(() => () => {
+    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+  }, []);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -81,8 +90,8 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     const membershipResult = await supabase.from("grand_lumen_group_chat_members").select("group_id,user_id,role,joined_at,left_at").eq("user_id", userId).is("left_at", null).order("joined_at", { ascending: false });
     if (membershipResult.error) {
       const cached = readGroupCache<{groups:Group[];members:Record<string,Member[]>;profiles:Record<string,Profile>}>(userId, "list");
-      if (cached) { setGroups(cached.groups || []); setMembers(cached.members || {}); setGroupProfiles(cached.profiles || {}); setNotice("Offline mode: showing saved groups and members."); }
-      else setNotice("Your groups could not load. Open Group Chat online once to save them for offline use.");
+      if (cached) { setGroups(cached.groups || []); setMembers(cached.members || {}); setGroupProfiles(cached.profiles || {}); showNotice("Offline mode: showing saved groups and members."); }
+      else showNotice("Your groups could not load. Open Group Chat online once to save them for offline use.");
       setLoading(false);
       return;
     }
@@ -98,8 +107,8 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
       supabase.from("grand_lumen_group_chats").select("id,name,created_by,created_at").in("id", ids).order("updated_at", { ascending: false }),
       supabase.from("grand_lumen_group_chat_members").select("group_id,user_id,role,joined_at,left_at").in("group_id", ids)
     ]);
-    if (groupResult.error) setNotice(groupResult.error.message);
-    if (memberResult.error) setNotice(memberResult.error.message);
+    if (groupResult.error) showNotice(groupResult.error.message);
+    if (memberResult.error) showNotice(memberResult.error.message);
     setGroups((groupResult.data || []) as Group[]);
     const grouped: Record<string, Member[]> = {};
     for (const member of (memberResult.data || []) as Member[]) grouped[member.group_id] = [...(grouped[member.group_id] || []), member];
@@ -110,7 +119,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     if (profileIds.length) {
       const profileResult = await supabase.from("grand_lumen_profiles").select("id,display_name,email,avatar_url").in("id", profileIds);
       if (profileResult.error) {
-        setNotice("Unable to load group member account details: " + profileResult.error.message);
+        showNotice("Unable to load group member account details: " + profileResult.error.message);
         setGroupProfiles({});
       } else {
         const nextProfiles = Object.fromEntries(((profileResult.data || []) as Profile[]).map(profile => [profile.id, profile]));
@@ -151,7 +160,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
       setOpened(true);
       setSelected(group.data as Group);
       setRenameValue(group.data.name);
-      setNotice("You have been added to " + group.data.name + ".");
+      showNotice("You have been added to " + group.data.name + ".");
     };
     void loadRecentAddition();
     return () => { active = false; };
@@ -191,7 +200,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
           setOpened(true);
           setSelected(result.data as Group);
           setRenameValue(result.data.name);
-          setNotice("You have been added to " + result.data.name + ".");
+          showNotice("You have been added to " + result.data.name + ".");
         });
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "grand_lumen_group_chats" }, () => void loadGroups())
@@ -226,8 +235,8 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
       if (!active) return;
       if (messageResult.error) {
         const cached = readGroupCache<{messages:GroupMessage[];hiddenIds:string[]}>(userId, "messages:" + selected.id);
-        if (cached) { setMessages(cached.messages || []); setHiddenIds(cached.hiddenIds || []); setNotice("Offline mode: showing saved group messages."); }
-        else setNotice("This group has no saved offline messages yet. Open it while online first.");
+        if (cached) { setMessages(cached.messages || []); setHiddenIds(cached.hiddenIds || []); showNotice("Offline mode: showing saved group messages."); }
+        else showNotice("This group has no saved offline messages yet. Open it while online first.");
       } else {
         const rows = (messageResult.data || []) as GroupMessage[];
         setMessages(rows);
@@ -236,7 +245,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
         if (ids.length) {
           const hiddenResult = await client.from("grand_lumen_group_message_hides").select("message_id").eq("user_id", userId).in("message_id", ids);
           if (!active) return;
-          if (hiddenResult.error) setNotice(hiddenResult.error.message);
+          if (hiddenResult.error) showNotice(hiddenResult.error.message);
           else { const hidden = (hiddenResult.data || []).map(item => String(item.message_id)); setHiddenIds(hidden); writeGroupCache(userId, "messages:" + selected.id, { messages: rows, hiddenIds: hidden }); }
         } else {
           setHiddenIds([]);
@@ -318,18 +327,18 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     const body = draft.trim();
     setDraft("");
     const result = await supabase.from("grand_lumen_group_chat_messages").insert({ group_id: selected.id, sender_id: userId, body }).select("*").single();
-    if (result.error) { setDraft(body); setNotice(result.error.message); }
+    if (result.error) { setDraft(body); showNotice(result.error.message); }
     else setMessages(current => current.some(item => item.id === result.data.id) ? current : [...current, result.data as GroupMessage]);
     setBusy(false);
   };
 
   const uploadFile = async (file: File, forcedKind?: Attachment["kind"]) => {
     if (!supabase || !selected || uploading) return;
-    if (file.size > 50 * 1024 * 1024) { setNotice("Each attachment must be 50 MB or smaller."); return; }
+    if (file.size > 50 * 1024 * 1024) { showNotice("Each attachment must be 50 MB or smaller."); return; }
     const mime = file.type || "application/octet-stream";
     const kind = forcedKind || (mime.startsWith("image/") ? "image" : mime.startsWith("video/") ? "video" : mime.startsWith("audio/") ? "audio" : "file");
     setUploading(true);
-    setNotice("Uploading " + file.name + "…");
+    showNotice("Uploading " + file.name + "…");
     try {
       const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-100) || "attachment";
       const path = selected.id + "/" + userId + "/" + crypto.randomUUID() + "-" + safeName;
@@ -344,9 +353,9 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
       const signed = await supabase.storage.from("grand-lumen-team-attachments").createSignedUrl(path, 3600);
       if (signed.data?.signedUrl) setUrls(current => ({ ...current, [result.data.id]: signed.data.signedUrl }));
       setMessages(current => current.some(item => item.id === result.data.id) ? current : [...current, result.data as GroupMessage]);
-      setNotice("Attachment sent.");
+      showNotice("Attachment sent.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "The attachment could not be sent.");
+      showNotice(error instanceof Error ? error.message : "The attachment could not be sent.");
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -354,7 +363,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
   };
 
   const startRecording = async () => {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { setNotice("Audio recording is not supported by this browser."); return; }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") { showNotice("Audio recording is not supported by this browser."); return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       recordingStreamRef.current = stream;
@@ -372,14 +381,14 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
       };
       recorder.start();
       setRecording(true);
-      setNotice("Recording voice message. Select Stop when finished.");
-    } catch (error) { setNotice(error instanceof Error ? error.message : "Microphone access was not granted."); }
+      showNotice("Recording voice message. Select Stop when finished.");
+    } catch (error) { showNotice(error instanceof Error ? error.message : "Microphone access was not granted."); }
   };
 
   const deleteForMe = async (message: GroupMessage) => {
     if (!supabase) return;
     const result = await supabase.rpc("grand_lumen_hide_group_chat_message", { p_message_id: message.id });
-    if (result.error) { setNotice(result.error.message); return; }
+    if (result.error) { showNotice(result.error.message); return; }
     setHiddenIds(current => current.includes(message.id) ? current : [...current, message.id]);
     setMessageMenu(null);
   };
@@ -387,11 +396,11 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
   const deleteForEveryone = async (message: GroupMessage) => {
     if (!supabase || message.sender_id !== userId) return;
     const result = await supabase.rpc("grand_lumen_delete_group_chat_message_for_everyone", { p_message_id: message.id });
-    if (result.error) { setNotice(result.error.message); return; }
+    if (result.error) { showNotice(result.error.message); return; }
     const attachment = readAttachment(message.body);
     if (attachment) {
       const removed = await supabase.storage.from("grand-lumen-team-attachments").remove([attachment.path]);
-      if (removed.error) setNotice("Message deleted for everyone, but its attachment could not be removed from storage: " + removed.error.message);
+      if (removed.error) showNotice("Message deleted for everyone, but its attachment could not be removed from storage: " + removed.error.message);
     }
     setMessageMenu(null);
   };
@@ -400,11 +409,11 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     if (!supabase || !selected) return;
     setBusy(true);
     const result = await supabase.rpc("grand_lumen_clear_group_chat_for_me", { p_group_id: selected.id });
-    if (result.error) setNotice(result.error.message);
+    if (result.error) showNotice(result.error.message);
     else {
       setHiddenIds(current => Array.from(new Set([...current, ...messages.map(item => item.id)])));
       setClearConfirm(false);
-      setNotice("Group chat cleared from your view only.");
+      showNotice("Group chat cleared from your view only.");
     }
     setBusy(false);
   };
@@ -415,7 +424,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     const name = groupName.trim();
     const result = await supabase.rpc("grand_lumen_create_group_chat", { p_name: name, p_member_ids: selectedMembers });
     if (result.error) {
-      setNotice(result.error.message);
+      showNotice(result.error.message);
       setBusy(false);
       return;
     }
@@ -427,14 +436,14 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     setSelected(fallback);
     setRenameValue(name);
     setShowSettings(false);
-    setNotice("Group created. You are the admin and the first member of this group.");
+    showNotice("Group created. You are the admin and the first member of this group.");
     void loadGroups();
     const group = await supabase.from("grand_lumen_group_chats").select("id,name,created_by,created_at").eq("id", String(result.data)).maybeSingle();
     if (group.data) {
       setSelected(group.data as Group);
       setRenameValue(group.data.name);
     } else if (group.error) {
-      setNotice("The group was created, but its details are still loading. " + group.error.message);
+      showNotice("The group was created, but its details are still loading. " + group.error.message);
     }
     setBusy(false);
   };
@@ -446,7 +455,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     setAddPeopleLoading(true);
     const connectionResult = await supabase.from("grand_lumen_team_connections").select("user_low,user_high");
     if (connectionResult.error) {
-      setNotice("Your connected-people list could not load. " + connectionResult.error.message);
+      showNotice("Your connected-people list could not load. " + connectionResult.error.message);
       setAddPeopleLoading(false);
       return;
     }
@@ -463,14 +472,14 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     if (!supabase || !selected || !selectedMembers.length || busy) return;
     setBusy(true);
     const result = await supabase.rpc("grand_lumen_add_group_chat_members", { p_group_id: selected.id, p_member_ids: selectedMembers });
-    if (result.error) setNotice(result.error.message);
+    if (result.error) showNotice(result.error.message);
     else {
       const names = selectedMembers.map(id => profiles[id]?.display_name || profiles[id]?.email || "a connected member");
       await supabase.from("grand_lumen_group_chat_messages").insert({ group_id: selected.id, sender_id: userId, body: "Added " + names.join(", ") + " to the group." });
       setSelectedMembers([]);
       setShowAdd(false);
       await loadGroups();
-      setNotice("Selected members have been added and can now open this group on their devices.");
+      showNotice("Selected members have been added and can now open this group on their devices.");
     }
     setBusy(false);
   };
@@ -479,12 +488,12 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     if (!supabase || !selected || !renameValue.trim()) return;
     setBusy(true);
     const result = await supabase.rpc("grand_lumen_rename_group_chat", { p_group_id: selected.id, p_name: renameValue.trim() });
-    if (result.error) setNotice(result.error.message);
+    if (result.error) showNotice(result.error.message);
     else {
       const next = { ...selected, name: renameValue.trim() };
       setSelected(next);
       setGroups(current => current.map(item => item.id === selected.id ? next : item));
-      setNotice("Group name updated.");
+      showNotice("Group name updated.");
     }
     setBusy(false);
   };
@@ -494,16 +503,16 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     const name = profiles[memberId]?.display_name || "this member";
     if (!window.confirm("Remove " + name + " from this group?")) return;
     const result = await supabase.rpc("grand_lumen_remove_group_chat_member", { p_group_id: selected.id, p_member_id: memberId });
-    if (result.error) setNotice(result.error.message);
-    else { await loadGroups(); setNotice(name + " has been removed from the group."); }
+    if (result.error) showNotice(result.error.message);
+    else { await loadGroups(); showNotice(name + " has been removed from the group."); }
   };
 
   const leaveGroup = async () => {
     if (!supabase || !selected) return;
     if (!window.confirm("Leave " + selected.name + "? You will no longer receive its messages.")) return;
     const result = await supabase.rpc("grand_lumen_leave_group_chat", { p_group_id: selected.id });
-    if (result.error) setNotice(result.error.message);
-    else { setSelected(null); await loadGroups(); setNotice("You have left the group."); }
+    if (result.error) showNotice(result.error.message);
+    else { setSelected(null); await loadGroups(); showNotice("You have left the group."); }
   };
 
   const connectPeer = (peer: Peer, remote: CallParticipant, stream: MediaStream, mediaType: "audio" | "video") => {
@@ -524,7 +533,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     const peer = new Peer();
     peerRef.current = peer;
     calledPeersRef.current = new Set();
-    peer.on("error", error => setNotice("Group call connection error: " + error.message));
+    peer.on("error", error => showNotice("Group call connection error: " + error.message));
     peer.on("call", call => {
       const local = localStreamRef.current;
       if (!local) { call.close(); return; }
@@ -535,9 +544,9 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     peer.on("open", async peerId => {
       const participant: CallParticipant = { session_id: sessionId, user_id: userId, peer_id: peerId };
       const inserted = await supabase!.from("grand_lumen_group_call_participants").upsert(participant, { onConflict: "session_id,user_id" });
-      if (inserted.error) { setNotice(inserted.error.message); return; }
+      if (inserted.error) { showNotice(inserted.error.message); return; }
       const existing = await supabase!.from("grand_lumen_group_call_participants").select("session_id,user_id,peer_id").eq("session_id", sessionId);
-      if (existing.error) { setNotice(existing.error.message); return; }
+      if (existing.error) { showNotice(existing.error.message); return; }
       const rows = (existing.data || []) as CallParticipant[];
       setCallParticipants(rows);
       for (const row of rows) connectPeer(peer, row, stream, mediaType);
@@ -558,7 +567,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: mediaType === "video" });
       localStreamRef.current = stream;
       setLocalStream(stream);
-      peer.on("error", error => setNotice("Group call connection error: " + error.message));
+      peer.on("error", error => showNotice("Group call connection error: " + error.message));
       peer.on("call", call => {
         const local = localStreamRef.current;
         if (!local) { call.close(); return; }
@@ -568,12 +577,12 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
       });
       peer.on("open", async peerId => {
         const inserted = await supabase!.from("grand_lumen_group_call_participants").insert({ session_id: session.data.id, user_id: userId, peer_id: peerId });
-        if (inserted.error) { setNotice(inserted.error.message); return; }
+        if (inserted.error) { showNotice(inserted.error.message); return; }
         const otherIds = activeMembers.filter(member => member.user_id !== userId).map(member => member.user_id);
         if (otherIds.length) {
           const invites = otherIds.map(recipientId => ({ session_id: session.data.id, group_id: selected.id, caller_id: userId, recipient_id: recipientId, peer_id: peerId, media_type: mediaType }));
           const inviteResult = await supabase!.from("grand_lumen_group_call_invites").insert(invites);
-          if (inviteResult.error) setNotice(inviteResult.error.message);
+          if (inviteResult.error) showNotice(inviteResult.error.message);
         }
       });
       setActiveCall({ id: session.data.id, groupId: selected.id, mediaType, hostId: userId });
@@ -584,7 +593,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
         }).subscribe();
       (peer as any).__sessionChannel = sessionChannel;
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "The group call could not start.");
+      showNotice(error instanceof Error ? error.message : "The group call could not start.");
       await endGroupCall(false);
     } finally { setCallBusy(false); }
   };
@@ -609,7 +618,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
         }).subscribe();
       (peerRef.current as any).__sessionChannel = channel;
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not join the group call.");
+      showNotice(error instanceof Error ? error.message : "Could not join the group call.");
       await endGroupCall(false);
     } finally { setCallBusy(false); }
   };
@@ -665,7 +674,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
     const deltaY = Math.abs(touch.clientY - start.y);
     if (Math.abs(deltaX) < 72 || deltaY > 55) return;
     const connection = connections.find(item => item.user_low === message.sender_id && item.user_high === userId || item.user_high === message.sender_id && item.user_low === userId);
-    if (!connection) { setNotice("You need an active connection with this member to open a private conversation."); return; }
+    if (!connection) { showNotice("You need an active connection with this member to open a private conversation."); return; }
     onOpenPrivateChat(connection);
   };
 
