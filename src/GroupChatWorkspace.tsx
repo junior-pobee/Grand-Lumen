@@ -740,6 +740,7 @@ export default function GroupChatWorkspace({ userId, connections, profiles, onOp
         <button type="button" className="team-secondary" onClick={() => recording ? recorderRef.current?.stop() : void startRecording()} disabled={uploading}><Mic size={16}/></button>
         <button type="button" className="team-secondary" onClick={() => setClearConfirm(true)} title="Clear chat for me"><Trash2 size={16}/></button>
       </form>
+      {emojiOpen && <div className="team-emoji-picker">{["😀","😂","🥰","😍","😎","😭","😮","🙏","👏","🔥","❤️","💯","👍","🎉","✨","🤝","🤔","😅","🥳","💡","🌍","🚀","💪","🙌","🤍","💚"].map(emoji => <button type="button" key={emoji} onClick={() => setDraft(value => value + emoji)}>{emoji}</button>)}</div>}
       <div className="group-chat-footnote">Messages and attachments are shared with active group members. Swipe a member’s message sideways to open a private chat, or long-press for message options.</div>
       </>}
     </section>, document.body)}
